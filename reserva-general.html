@@ -503,9 +503,8 @@
         let historiaCompletaPaciente = (temasSeleccionados.join(' ') + " " + descripcion + " " + diagnosticos.join(' ') + " " + riesgoValor + " " + document.getElementById('q_extra').value).toLowerCase();
 
         try {
-            // 🔥 CORRECCIÓN: Quitamos la petición de /patients/ para no romper la seguridad pública
             const [resPs, resAppts] = await Promise.all([
-                fetch(`${API}/psychologists/`),
+                fetch(`${API}/psychologists/?triage=1`),
                 fetch(`${API}/appointments/`)
             ]);
             let psicologas = await resPs.json();
@@ -636,22 +635,6 @@
             // 📊 Los motivos viajan en el enlace para que queden guardados al agendar
             if (temasParaEnlace.length) linkReserva += `&temas=${encodeURIComponent(temasParaEnlace.join(','))}&principal=${encodeURIComponent(temaPrincipal)}`;
             if (temasOtro) linkReserva += `&otro=${encodeURIComponent(temasOtro.slice(0, 100))}`;
-
-            // 🚀 REGISTRAR LEAD EN EL BACKEND PARA RECUPERACIÓN AUTOMÁTICA
-            try {
-                await fetch(`${API}/api/registrar-lead/`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        nombre: nombre,
-                        correo: email,
-                        telefono: telefono,
-                        enlace_resultados: linkReserva
-                    })
-                });
-            } catch (errLead) {
-                console.log("Error al registrar lead:", errLead);
-            }
             
             // Reemplazo para que el diseño salga como: "Mikaela · Blanca · Sara · Tania"
             let nombresMatch = recomendadas.map(p => p.name.split(' ')[0]).join(' &middot; ');
