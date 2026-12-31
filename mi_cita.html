@@ -9,19 +9,45 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://www.paypal.com/sdk/js?client-id=AaVr8XRYZsGPIy1H42Cz8dOK5rGrfVU1HGzAmFp9Tk59XF0j5eO8JIr2A9b3d9ob4zHrPEsin0zJU_nP&currency=MXN"></script>
     <style>
-        body { background-color: #f0f4f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .card { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); max-width: 500px; margin: 3rem auto; }
-        .slot-btn { border: 1px solid #dadce0; background: white; color: #3c4043; border-radius: 8px; padding: 8px; cursor: pointer; transition: all 0.2s; text-align: center; }
-        .slot-btn:hover { border-color: #667eea; color: #667eea; }
-        .slot-btn.selected { background: #667eea; color: white; border-color: #667eea; font-weight: bold; }
+        body { background-color: #f0f4f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #334155; }
+        .card { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); max-width: 520px; margin: 2rem auto 3rem auto; border: none; }
+        .slot-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #0284c7; border-radius: 10px; padding: 10px 8px; cursor: pointer; transition: all 0.2s; text-align: center; font-weight: 700; font-size: 0.9rem; }
+        .slot-btn:hover { border-color: #0284c7; background: #e0f2fe; }
+        .slot-btn.selected { background: #2563eb; color: white; border-color: #2563eb; font-weight: 800; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
         .btn-meet { background-color: #1a73e8; border-color: #1a73e8; font-weight: bold; font-size: 1.1rem; padding: 12px; border-radius: 12px; }
         .btn-meet:hover { background-color: #1557b0; border-color: #1557b0; }
     </style>
+    <!-- BLOQUEO ANTIPARPADEO Y TRANSICIÓN SUAVE -->
+    <style>
+        /* 1. Oculta la página y le da un efecto de aparición suave */
+        body { opacity: 0; transition: opacity 0.25s ease-in-out; }
+        body.cargado { opacity: 1; }
+        
+        /* 2. Oculta la pantalla de login al instante si hay sesión */
+        html.sesion-activa #login-screen { display: none !important; }
+        html.sesion-activa #auth-wrapper { display: none !important; }
+    </style>
+    <script>
+        // Revisamos la sesión ANTES de que el navegador dibuje colores
+        if (localStorage.getItem('crm_user_id')) {
+            document.documentElement.classList.add('sesion-activa');
+        }
+        
+        // Cuando el archivo termina de estructurarse, mostramos la pantalla suavemente
+        document.addEventListener("DOMContentLoaded", () => {
+            document.body.classList.add('cargado');
+        });
+    </script>
 </head>
 <body>
 
-<div class="container">
+<div class="container px-3">
     <div class="card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <a href="portal.html" class="text-decoration-none fw-bold small text-secondary">← Ir a Mi Portal</a>
+            <span class="badge bg-primary bg-opacity-10 text-primary fw-bold">🌸 Therapy Home</span>
+        </div>
+
         <h4 class="fw-bold mb-3 text-center text-primary">📅 Gestión de Cita</h4>
         
         <div id="loading" class="text-center py-4">
@@ -34,16 +60,16 @@
             <div class="alert alert-info shadow-sm mb-3" style="border-radius: 12px;">
                 <p class="mb-1"><strong>👤 Paciente:</strong> <span id="c-paciente"></span></p>
                 <p class="mb-1"><strong>👩‍⚕️ Psicóloga:</strong> <span id="c-psicologa"></span></p>
-                <p class="mb-0"><strong>⏰ Fecha de Sesión:</strong> <span id="c-fecha" class="fw-bold"></span></p>
+                <p class="mb-0"><strong>⏰ Fecha de Sesión:</strong> <span id="c-fecha" class="fw-bold text-capitalize"></span></p>
             </div>
             
             <div id="meet-section" class="mb-4 text-center">
             </div>
             
             <h6 class="fw-bold border-top pt-3 text-secondary">🔄 Reprogramar tu Cita</h6>
-            <p class="small text-muted mb-3">Si necesitas cambiar de horario, selecciona una nueva fecha a continuación. <em>(Requiere al menos 8 horas de anticipación)</em>.</p>
+            <p class="small text-muted mb-3" id="msg-anticipacion">Si necesitas cambiar de horario, selecciona una nueva fecha a continuación. <em>(Requiere al menos 8 horas de anticipación)</em>.</p>
             
-            <input type="date" id="p-date" class="form-control form-control-lg mb-3 shadow-sm" onchange="buscarHorarios()">
+            <input type="date" id="p-date" class="form-control form-control-lg mb-3 shadow-sm fw-bold" onchange="buscarHorarios()">
             
             <div class="alert py-2 mb-3 text-center shadow-sm" style="font-size: 0.85rem; background-color: #f8f9fa; border: 1px solid #dadce0; border-radius: 10px;">
                 🌍 Mostrando horarios en tu hora local: <strong id="user-tz-display" class="text-primary"></strong>
@@ -56,7 +82,7 @@
             </div>
             <input type="hidden" id="selected-time">
             
-            <button onclick="moverCita()" id="btn-mover" class="btn btn-outline-primary btn-lg w-100 shadow-sm fw-bold" style="border-radius: 12px; display: none;">
+            <button onclick="moverCita()" id="btn-mover" class="btn btn-primary btn-lg w-100 shadow-sm fw-bold" style="border-radius: 12px; display: none;">
                 Confirmar Nuevo Horario
             </button>
         </div>
@@ -64,25 +90,43 @@
 </div>
 
 <script>
-    const API = "https://crm-backend-oztv.onrender.com";
+    const API = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.protocol === "file:") 
+        ? "http://localhost:8000" : "https://crm-backend-oztv.onrender.com";
     const urlParams = new URLSearchParams(window.location.search);
     const apptId = urlParams.get('id');
     const token = urlParams.get('token');
 
     let apptData = null;
 
+    // 🔥 PARSEADOR SEGURO DE FECHAS (EVITA EL INVALID DATE Y EL DESFASE DE 6 HORAS EN IPHONE) 🔥
+    function parseCleanMxDate(isoStr) {
+        if (!isoStr) return new Date(NaN);
+        const cleanStr = String(isoStr).trim().replace(' ', 'T').split('+')[0].replace('Z', '');
+        return new Date(cleanStr + "-06:00");
+    }
+
+    function horasParaCitaActual() {
+        if (!apptData || !apptData.date) return -1;
+        const fechaObj = parseCleanMxDate(apptData.date);
+        if (isNaN(fechaObj.getTime())) return -1;
+        return (fechaObj.getTime() - Date.now()) / (1000 * 60 * 60);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('user-tz-display').innerText = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        document.getElementById('user-tz-display').innerText = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Mexico_City";
         const dateInput = document.getElementById('p-date');
-        const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-        dateInput.min = tomorrow.toISOString().split('T')[0];
+        const hoy = new Date();
+        const yyyy = hoy.getFullYear();
+        const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+        const dd = String(hoy.getDate()).padStart(2, '0');
+        dateInput.min = `${yyyy}-${mm}-${dd}`;
         cargarCita();
     });
 
     async function cargarCita() {
         if(!apptId || !token) return mostrarError("❌ El enlace es inválido o ha expirado.");
         try {
-            const res = await fetch(`${API}/public-appointment/${apptId}?token=${token}`);
+            const res = await fetch(`${API}/public-appointment/${apptId}?token=${token}&t=${new Date().getTime()}`, { cache: 'no-store' });
             if(!res.ok) throw new Error("No se pudo cargar la cita. Es posible que el enlace haya expirado.");
             apptData = await res.json();
             
@@ -91,8 +135,10 @@
             document.getElementById('c-paciente').innerText = apptData.patient_name;
             document.getElementById('c-psicologa').innerText = apptData.psychologist_name;
             
-            const fechaObj = new Date(apptData.date + "-06:00");
-            document.getElementById('c-fecha').innerText = fechaObj.toLocaleString('es-MX', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit', hour12: true });
+            const fechaObj = parseCleanMxDate(apptData.date);
+            document.getElementById('c-fecha').innerText = fechaObj.toLocaleString('es-MX', { 
+                weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit', hour12: true 
+            });
 
             const meetSection = document.getElementById('meet-section');
             if (apptData.paid && apptData.meet_link) {
@@ -147,15 +193,16 @@
             document.getElementById('loading').classList.add('d-none');
             document.getElementById('content').classList.remove('d-none');
 
-            // Lógica estricta de 8 horas para reprogramar
-            const ahora = new Date();
-            const diffHoras = (fechaObj.getTime() - ahora.getTime()) / (1000 * 60 * 60);
+            // Lógica estricta: debe reprogramar con MÁS de 8 horas de anticipación
+            const diffHoras = horasParaCitaActual();
             
-            if (diffHoras < 8) {
-                document.getElementById('p-date').disabled = true;
-                document.getElementById('horarios-container').innerHTML = "<div class='alert alert-danger w-100 text-center shadow-sm fw-bold'>⚠️ Faltan menos de 8 horas para tu sesión. Por políticas de la clínica, ya no es posible reprogramar este horario.</div>";
-                
-                const infoMsg = document.querySelector('p.small.text-muted.mb-3');
+            if (isNaN(diffHoras) || diffHoras <= 8) {
+                const dateEl = document.getElementById('p-date');
+                dateEl.disabled = true;
+                dateEl.style.display = 'none';
+                document.getElementById('btn-mover').style.display = 'none';
+                document.getElementById('horarios-container').innerHTML = "<div class='alert alert-danger w-100 text-center shadow-sm fw-bold'>⚠️ Faltan 8 horas o menos para tu sesión. Por políticas de la clínica, los reagendamientos deben hacerse con más de 8 horas de anticipación.</div>";
+                const infoMsg = document.getElementById('msg-anticipacion');
                 if (infoMsg) infoMsg.style.display = 'none';
             }
 
@@ -179,49 +226,109 @@
         document.getElementById('selected-time').value = "";
         btnMover.style.display = 'none'; 
         
+        if (horasParaCitaActual() <= 8) {
+            document.getElementById('p-date').disabled = true;
+            cont.innerHTML = "<div class='alert alert-danger w-100 text-center shadow-sm fw-bold'>⚠️ Faltan 8 horas o menos para tu sesión. Ya no es posible reprogramar este horario.</div>";
+            return;
+        }
         if(!dateStr) return; 
         cont.innerHTML = "<div class='text-center w-100 py-3'><div class='spinner-border spinner-border-sm text-primary'></div> Buscando horarios...</div>";
         
         const ahora = new Date();
-        const leadTime = apptData.psychologist_lead_time || 8;
-        const limiteReservaPropio = new Date(ahora.getTime() + (leadTime * 60 * 60 * 1000));
+        const leadTime = (apptData.psychologist_lead_time !== undefined && apptData.psychologist_lead_time !== null) ? apptData.psychologist_lead_time : 8;
 
-        const infoMsg = document.querySelector('p.small.text-muted.mb-3');
+        const infoMsg = document.getElementById('msg-anticipacion');
         if (infoMsg) infoMsg.innerHTML = `Si necesitas cambiar de horario, selecciona una nueva fecha a continuación. <em>(Requiere al menos ${leadTime} horas de anticipación)</em>.`;
 
         try {
-            const res = await fetch(`${API}/appointments/`); const appts = await res.json();
-            const dayAppts = appts.filter(a => a.start.startsWith(dateStr) && a.extendedProps.psychologist_id == apptData.psychologist_id && a.id !== apptData.id);
-            const ocupados = dayAppts.filter(a => a.extendedProps.patient_name !== "DISPONIBLE" && a.extendedProps.patient_name !== "BLOQUEO");
-            const limite = apptData.psychologist_limit || 8;
+            const res = await fetch(`${API}/appointments/?t=${new Date().getTime()}`, { cache: 'no-store' }); 
+            const appts = await res.json();
             
-            if (ocupados.length >= limite) return cont.innerHTML = "<div class='alert alert-danger small w-100 text-center shadow-sm'>Agenda llena para este día. Elige otra fecha.</div>";
+            // Filtrar eventos del día seleccionado para esta psicóloga (excluyendo la cita actual que queremos mover)
+            const dayAppts = appts.filter(a => {
+                const cleanStart = a.start.split('+')[0].replace('Z', '');
+                return cleanStart.startsWith(dateStr) && a.extendedProps.psychologist_id == apptData.psychologist_id && a.id !== apptData.id;
+            });
+
+            const ocupadosReales = dayAppts.filter(a => 
+                a.extendedProps.patient_name !== "DISPONIBLE" && 
+                a.extendedProps.patient_name !== "BLOQUEO" && 
+                a.extendedProps.patient_name !== "REUNIÓN"
+            );
+            const todosOcupados = dayAppts.filter(a => a.extendedProps.patient_name !== "DISPONIBLE");
+            const limite = (apptData.psychologist_limit !== undefined && apptData.psychologist_limit !== null) ? apptData.psychologist_limit : 8;
+            
+            if (limite > 0 && ocupadosReales.length >= limite) {
+                cont.innerHTML = "<div class='alert alert-danger small w-100 text-center shadow-sm'>Agenda llena para este día. Elige otra fecha.</div>";
+                return;
+            }
 
             const disponibilidades = dayAppts.filter(a => a.extendedProps.patient_name === "DISPONIBLE");
-            let html = "";
+            let slotsValidos = [];
             const formatter = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true });
 
+            // 🔥 CÁLCULO EXACTO DE BLOQUES SIN RESTAR 6 HORAS 🔥
             disponibilidades.forEach(disp => {
-                let currentT = new Date(disp.start); const endT = new Date(disp.end);
-                while(currentT < endT) {
-                    const blockEnd = new Date(currentT.getTime() + 60*60000); 
-                    
-                    if(blockEnd <= endT && currentT > limiteReservaPropio) {
-                        let choca = ocupados.some(ocup => { const oStart = new Date(ocup.start); const oEnd = new Date(ocup.end); return (currentT < oEnd && blockEnd > oStart); });
-                        if(!choca) {
-                            const mxTimeStr = `${currentT.getHours().toString().padStart(2, '0')}:${currentT.getMinutes().toString().padStart(2, '0')}`;
-                            const exactIsoMx = disp.start.split('T')[0] + 'T' + mxTimeStr + ':00-06:00'; const patientT = new Date(exactIsoMx);
-                            
-                            const ampmTime = formatter.format(patientT).toUpperCase();
-                            html += `<div class="col-6 col-md-4"><div class="slot-btn shadow-sm" onclick="selectSlot(this, '${mxTimeStr}')">${ampmTime}</div></div>`;
+                let cleanStartStr = disp.start.split('+')[0].replace('Z', '');
+                let cleanEndStr = disp.end.split('+')[0].replace('Z', '');
+
+                let blockStartUTC = new Date(cleanStartStr + "Z").getTime();
+                let blockEndUTC = new Date(cleanEndStr + "Z").getTime();
+                let currentUTC = blockStartUTC;
+
+                while(currentUTC < blockEndUTC) {
+                    let nextUTC = currentUTC + 60 * 60000;
+                    if(nextUTC <= blockEndUTC) {
+                        let d = new Date(currentUTC);
+                        let dateMx = d.toISOString().split('T')[0];
+                        let timeMx = d.toISOString().split('T')[1].substring(0, 5);
+                        let exactIsoMx = `${dateMx}T${timeMx}:00-06:00`;
+                        let slotDateObj = new Date(exactIsoMx);
+
+                        let diffHoras = (slotDateObj.getTime() - ahora.getTime()) / 3600000;
+                        if(diffHoras >= leadTime) {
+                            let choca = todosOcupados.some(o => {
+                                let oCleanS = o.start.split('+')[0].replace('Z', '');
+                                let oCleanE = o.end.split('+')[0].replace('Z', '');
+                                let oStartUTC = new Date(oCleanS + "Z").getTime();
+                                let oEndUTC = new Date(oCleanE + "Z").getTime();
+                                return (currentUTC < oEndUTC && nextUTC > oStartUTC);
+                            });
+
+                            if(!choca) {
+                                slotsValidos.push({
+                                    mxTimeStr: timeMx,
+                                    slotDateObj: slotDateObj,
+                                    label: formatter.format(slotDateObj).toUpperCase()
+                                });
+                            }
                         }
                     }
-                    currentT = new Date(currentT.getTime() + 60*60000); 
+                    currentUTC += 60 * 60000;
                 }
             });
-            if(html === "") cont.innerHTML = "<div class='alert alert-warning small w-100 text-center shadow-sm'>No hay horarios disponibles que cumplan con el tiempo de anticipación. Intenta otro día.</div>";
-            else cont.innerHTML = html;
-        } catch(e) { cont.innerHTML = "<div class='text-danger text-center w-100 fw-bold'>Error al buscar. Reintenta.</div>"; }
+
+            // Ordenar cronológicamente y evitar duplicados
+            slotsValidos.sort((a, b) => a.slotDateObj - b.slotDateObj);
+            let vistos = new Set();
+            let html = "";
+
+            slotsValidos.forEach(s => {
+                if(!vistos.has(s.mxTimeStr)) {
+                    vistos.add(s.mxTimeStr);
+                    html += `<div class="col-6 col-md-4"><div class="slot-btn shadow-sm" onclick="selectSlot(this, '${s.mxTimeStr}')">${s.label}</div></div>`;
+                }
+            });
+
+            if(html === "") {
+                cont.innerHTML = "<div class='alert alert-warning small w-100 text-center shadow-sm'>No hay horarios disponibles para este día que cumplan con el tiempo de anticipación. Intenta elegir otra fecha.</div>";
+            } else {
+                cont.innerHTML = html;
+            }
+        } catch(e) { 
+            console.error(e);
+            cont.innerHTML = "<div class='text-danger text-center w-100 fw-bold'>Error al buscar horarios. Reintenta.</div>"; 
+        }
     }
 
     function selectSlot(element, mxTimeStr) { 
@@ -229,11 +336,15 @@
         element.classList.add('selected'); 
         document.getElementById('selected-time').value = mxTimeStr; 
         document.getElementById('btn-mover').style.display = 'block'; 
-        
         document.getElementById('btn-mover').scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
 
     async function moverCita() {
+        if (horasParaCitaActual() <= 8) {
+            alert("⚠️ Faltan 8 horas o menos para tu sesión. Ya no es posible reprogramar este horario.");
+            window.location.reload();
+            return;
+        }
         const time = document.getElementById('selected-time').value; 
         if(!time) return alert("Selecciona un horario nuevo haciendo clic en algún botón.");
         const exactDate = `${document.getElementById('p-date').value}T${time}:00`;
@@ -258,7 +369,6 @@
         }
     }
 
-    // Funciones nuevas de pago dentro del historial
     async function pagarStripeCita() {
         const btn = document.getElementById('btn-stripe-cita');
         btn.disabled = true;
@@ -268,15 +378,27 @@
         try {
             const res = await fetch(`${API}/create-checkout-session/?appt_id=${apptData.id}&buy_package=${isPackage}`, { method: 'POST' });
             const sessionStripe = await res.json();
+            
+            if (!res.ok) {
+                throw new Error(sessionStripe.detail || "Error interno al crear la sesión de pago en Stripe.");
+            }
+            
             window.location.href = sessionStripe.checkout_url;
         } catch(e) {
-            alert("Error al cargar Stripe.");
+            alert("Detalle del error de Stripe: \n\n" + e.message);
             btn.disabled = false;
             btn.innerText = "💳 Pagar con Tarjeta (Seguro)";
         }
     }
 
     function reloadPaypal() {
+        const isPackage = document.getElementById('pay_package') ? document.getElementById('pay_package').checked : false;
+        const btnStripe = document.getElementById('btn-stripe-cita');
+        if (btnStripe) {
+            btnStripe.innerText = isPackage 
+                ? "💳 Pagar Paquete de 4 Sesiones (-10%)" 
+                : "💳 Pagar 1 Sesión con Tarjeta (Seguro)";
+        }
         document.getElementById('paypal-button-container-cita').innerHTML = '';
         setupPayPalButtons(apptData.id);
     }
